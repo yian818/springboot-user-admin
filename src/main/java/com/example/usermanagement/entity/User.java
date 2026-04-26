@@ -28,6 +28,18 @@ public class User {
     @Column(name = "remark", length = 200)
     private String remark;
 
+    @Column(name = "create_by")
+    private Long createBy;
+
+    @Column(name = "create_by_name", length = 50)
+    private String createByName;
+
+    @Column(name = "dept_id")
+    private Long deptId;
+
+    @Column(name = "dept_name", length = 100)
+    private String deptName;
+
     @CreationTimestamp
     @Column(name = "create_time", updatable = false)
     private LocalDateTime createTime;

@@ -37,6 +37,7 @@ public class RequestLogAspect {
     @Around("execution(* com.example.usermanagement.controller..*.*(..))")
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
         long startTime = System.currentTimeMillis();
+        String requestId = UserContext.getRequestId();
         AccessLog accessLog = new AccessLog();
 
         try {
@@ -49,17 +50,37 @@ public class RequestLogAspect {
             fillMethodInfo(accessLog, joinPoint);
             fillUserInfo(accessLog);
 
+            UserContext.CurrentUser currentUser = UserContext.getCurrentUser();
+            String userId = currentUser != null ? String.valueOf(currentUser.getUserId()) : "null";
+            String username = currentUser != null ? currentUser.getUsername() : "null";
+
+            logger.info("【请求处理-{}】开始处理 - URL: {}, 方法: {}, 用户ID: {}, 用户名: {}",
+                    requestId,
+                    accessLog.getRequestUrl(),
+                    accessLog.getRequestMethod(),
+                    userId,
+                    username);
+
+            if (accessLog.getRequestBody() != null && !accessLog.getRequestBody().isEmpty()) {
+                logger.info("【请求参数-{}】{}", requestId, 
+                        accessLog.getRequestBody().length() > 500 ? 
+                                accessLog.getRequestBody().substring(0, 500) + "..." : 
+                                accessLog.getRequestBody());
+            }
+
             Object result = joinPoint.proceed();
             long executionTime = System.currentTimeMillis() - startTime;
             accessLog.setExecutionTime(executionTime);
 
             fillResponseInfo(accessLog, result);
 
-            logger.info("请求完成 - URL: {}, 方法: {}, 耗时: {}ms, 状态: {}",
+            logger.info("【请求完成-{}】URL: {}, 方法: {}, 耗时: {}ms, 状态: {}, 用户: {}",
+                    requestId,
                     accessLog.getRequestUrl(),
                     accessLog.getRequestMethod(),
                     accessLog.getExecutionTime(),
-                    accessLog.getResponseStatus());
+                    accessLog.getResponseStatus(),
+                    username);
 
             return result;
 
@@ -69,18 +90,21 @@ public class RequestLogAspect {
             accessLog.setResponseStatus(500);
             accessLog.setResponseBody("异常: " + throwable.getMessage());
 
-            logger.error("请求异常 - URL: {}, 方法: {}, 耗时: {}ms, 异常: {}",
+            logger.error("【请求异常-{}】URL: {}, 方法: {}, 耗时: {}ms, 异常类型: {}, 异常消息: {}",
+                    requestId,
                     accessLog.getRequestUrl(),
                     accessLog.getRequestMethod(),
                     accessLog.getExecutionTime(),
+                    throwable.getClass().getSimpleName(),
                     throwable.getMessage(), throwable);
 
             throw throwable;
         } finally {
             try {
                 accessLogRepository.save(accessLog);
+                logger.debug("【日志保存-{}】访问日志已保存到数据库", requestId);
             } catch (Exception e) {
-                logger.error("保存访问日志失败: {}", e.getMessage());
+                logger.error("【日志保存失败-{}】保存访问日志失败: {}", requestId, e.getMessage());
             }
         }
     }

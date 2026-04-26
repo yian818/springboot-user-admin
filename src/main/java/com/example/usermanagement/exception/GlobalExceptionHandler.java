@@ -48,6 +48,11 @@ public class GlobalExceptionHandler {
         return Result.error(e.getCode(), e.getMessage());
     }
 
+    @ExceptionHandler(RateLimitException.class)
+    public Result<?> handleRateLimitException(RateLimitException e) {
+        return Result.error(e.getCode(), e.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     public Result<?> handleException(Exception e) {
         return Result.error("系统异常：" + e.getMessage());
