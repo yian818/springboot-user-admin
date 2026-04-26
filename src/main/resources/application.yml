@@ -17,6 +17,17 @@ spring:
         format_sql: true
         dialect: org.hibernate.dialect.MySQL8Dialect
 
+rate-limit:
+  enabled: true
+  default-limit: 10
+  default-time-window: 60
+
+data-scope:
+  enabled: true
+  default-type: DEPT_AND_SELF
+
 logging:
   level:
     com.example.usermanagement: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
